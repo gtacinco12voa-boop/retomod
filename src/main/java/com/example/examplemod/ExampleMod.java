@@ -183,14 +183,22 @@ public class ExampleMod {
         int cz = player.getBlockZ();
         int cy = Math.min(player.getBlockY() + 40, level.getMaxBuildHeight() - 10);
 
-        // Piscina de lava 11x11 con una plataforma de piedra 3x3 en el centro
-        for (int dx = -5; dx <= 5; dx++) {
-            for (int dz = -5; dz <= 5; dz++) {
+        // Piscina CERRADA: suelo de piedra, borde de piedra y lava dentro (no se derrama)
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                boolean borde = Math.abs(dx) == 6 || Math.abs(dz) == 6;
                 boolean centro = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
-                level.setBlockAndUpdate(new BlockPos(cx + dx, cy - 1, cz + dz),
-                        centro ? Blocks.STONE.defaultBlockState() : Blocks.LAVA.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(cx + dx, cy, cz + dz), Blocks.AIR.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(cx + dx, cy + 1, cz + dz), Blocks.AIR.defaultBlockState());
+                BlockPos base = new BlockPos(cx + dx, cy, cz + dz);
+
+                // Suelo debajo de la lava
+                level.setBlockAndUpdate(base.below(2), Blocks.STONE.defaultBlockState());
+                // Nivel de la lava: borde y plataforma central de piedra, el resto lava
+                level.setBlockAndUpdate(base.below(),
+                        (borde || centro) ? Blocks.STONE.defaultBlockState() : Blocks.LAVA.defaultBlockState());
+                // Nivel del jugador: el borde sube un bloque más, el resto aire
+                level.setBlockAndUpdate(base,
+                        borde ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(base.above(), Blocks.AIR.defaultBlockState());
             }
         }
 
